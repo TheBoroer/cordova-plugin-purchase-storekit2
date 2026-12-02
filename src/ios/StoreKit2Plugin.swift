@@ -81,14 +81,20 @@ import StoreKit
     }
 
     @objc func canMakePayments(_ command: CDVInvokedUrlCommand) {
-        // AppStore.canMakePayments is synchronous in StoreKit 2
-        if AppStore.canMakePayments {
-            let result = CDVPluginResult(status: CDVCommandStatus.ok)
-            commandDelegate?.send(result, callbackId: command.callbackId)
-        } else {
-            let result = CDVPluginResult(status: CDVCommandStatus.error,
-                messageAs: "Device is not allowed to make payments")
-            commandDelegate?.send(result, callbackId: command.callbackId)
+        // AppStore.canMakePayments is synchronous in StoreKit 2 and blocks on
+        // an XPC round trip to storekitd, which can take seconds. Cordova
+        // calls plugin methods on the main thread, so read it on a background
+        // queue to keep the UI responsive. sendPluginResult hops back to the
+        // main queue on its own.
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result: CDVPluginResult
+            if AppStore.canMakePayments {
+                result = CDVPluginResult(status: CDVCommandStatus.ok)
+            } else {
+                result = CDVPluginResult(status: CDVCommandStatus.error,
+                    messageAs: "Device is not allowed to make payments")
+            }
+            self?.commandDelegate?.send(result, callbackId: command.callbackId)
         }
     }
 

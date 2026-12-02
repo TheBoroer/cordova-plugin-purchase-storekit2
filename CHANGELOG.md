@@ -9,6 +9,10 @@
   `commandDelegate.send` hit nil and crashed with EXC_BREAKPOINT. All
   `send`/`evalJs` calls now use optional chaining, so the result is dropped when
   there is no bridge left to receive it.
+- **fix: read `canMakePayments` off the main thread.**
+  `AppStore.canMakePayments` blocks on an XPC call to storekitd, and Cordova
+  calls plugin methods on the main thread, so a slow answer froze the UI for
+  seconds (reported as an App Hang). It now runs on a background queue.
 
 - **feat: `redeemCode` — result-based offer code redemption on iOS 27+.** Uses
   `AppStore.presentOfferCodeRedeemSheet(from:options:)` (works on macCatalyst too,
